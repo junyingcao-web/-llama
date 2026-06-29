@@ -1,0 +1,192 @@
+{
+  "_说明": "通用 API 工具配置 —— 纯声明式，不改代码即可接入任意外部 API",
+
+  "// 模板语法": {
+    "{参数名}": "运行时替换为用户传入的参数值",
+    "${keys.xxx}": "引用 api_keys 中定义的 Key",
+    "${env.VAR}": "引用系统环境变量"
+  },
+
+  "// 认证方式 auth.type": {
+    "bearer": "Authorization: Bearer <值>",
+    "header": "自定义请求头，auth.header 指定头名，auth.value 指定值",
+    "query": "追加到 URL 查询参数，auth.param 指定参数名",
+    "basic": "HTTP Basic Auth，auth.username + auth.password",
+    "none": "无认证（默认）"
+  },
+
+  "// 工具类型 type": {
+    "http": "通用 HTTP API —— Dify / Coze / REST / Webhook / 知识库检索 / 任意接口",
+    "ai_chat": "外部 AI 对话 API —— OpenAI / DeepSeek / 任何 /v1/chat/completions 兼容接口"
+  },
+
+  "api_keys": {
+    "deepseek": "sk-你的DeepSeek-Key",
+    "openai": "sk-你的OpenAI-Key",
+    "dify": "app-你的Dify-应用Key",
+    "coze": "pat-你的Coze-Token",
+    "kb": "你的知识库API-Key",
+    "weather": "你的天气API-Key",
+    "serper": "你的搜索API-Key"
+  },
+
+  "tools": [
+
+    // ═══════════════════════════════════════════════════════════
+    //  ai_chat —— 外部 AI 对话
+    // ═══════════════════════════════════════════════════════════
+
+    {
+      "name": "DeepSeek Pro",
+      "description": "DeepSeek 主力模型",
+      "type": "ai_chat",
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "auth": { "type": "bearer", "value": "${keys.deepseek}" },
+      "model": "deepseek-v4-pro",
+      "body": "{\"model\": \"deepseek-v4-pro\", \"messages\": [{\"role\": \"user\", \"content\": \"{prompt}\"}], \"temperature\": 0.7, \"max_tokens\": 4096}",
+      "result_path": "choices.0.message.content",
+      "timeout": 120,
+      "parameters": { "prompt": "发送给 AI 的提示词" }
+    },
+
+    {
+      "name": "DeepSeek Reasoner",
+      "description": "DeepSeek 推理模型，先思考再回答",
+      "type": "ai_chat",
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "auth": { "type": "bearer", "value": "${keys.deepseek}" },
+      "model": "deepseek-v4-reasoner",
+      "body": "{\"model\": \"deepseek-v4-reasoner\", \"messages\": [{\"role\": \"user\", \"content\": \"{prompt}\"}]}",
+      "result_path": "choices.0.message.content",
+      "timeout": 120,
+      "parameters": { "prompt": "发送给推理模型的提示词" }
+    },
+
+    {
+      "name": "GPT-4o",
+      "description": "OpenAI GPT-4o",
+      "type": "ai_chat",
+      "url": "https://api.openai.com/v1/chat/completions",
+      "auth": { "type": "bearer", "value": "${keys.openai}" },
+      "model": "gpt-4o",
+      "body": "{\"model\": \"gpt-4o\", \"messages\": [{\"role\": \"user\", \"content\": \"{prompt}\"}]}",
+      "result_path": "choices.0.message.content",
+      "timeout": 120,
+      "parameters": { "prompt": "发送给 GPT-4o 的提示词" }
+    },
+
+    // ═══════════════════════════════════════════════════════════
+    //  http —— 知识库 / Dify / Coze / 任意 REST API
+    // ═══════════════════════════════════════════════════════════
+
+    {
+      "name": "查知识库",
+      "description": "搜索公司内部知识库。当用户问到政策、流程、技术文档、规章制度时优先调用。",
+      "type": "http",
+      "method": "POST",
+      "url": "https://你的服务地址/api/kb/search",
+      "auth": { "type": "bearer", "value": "${keys.kb}" },
+      "body": "{\"query\": \"{query}\", \"top_k\": 3}",
+      "result_path": "results",
+      "timeout": 30,
+      "parameters": { "query": "在知识库中搜索的关键词或问题" }
+    },
+
+    {
+      "name": "Dify 对话",
+      "description": "调用 Dify 对话型应用",
+      "type": "http",
+      "method": "POST",
+      "url": "https://你的Dify地址/v1/chat-messages",
+      "auth": { "type": "bearer", "value": "${keys.dify}" },
+      "body": "{\"inputs\": {}, \"query\": \"{query}\", \"response_mode\": \"blocking\", \"user\": \"llama-user\", \"conversation_id\": \"{conversation_id}\"}",
+      "result_path": "answer",
+      "timeout": 60,
+      "parameters": {
+        "query": "发送给 Dify 的问题",
+        "conversation_id": "可选，多轮对话的会话 ID"
+      }
+    },
+
+    {
+      "name": "Dify 工作流",
+      "description": "调用 Dify 工作流处理复杂自动化任务",
+      "type": "http",
+      "method": "POST",
+      "url": "https://你的Dify地址/v1/workflows/run",
+      "auth": { "type": "bearer", "value": "${keys.dify}" },
+      "body": "{\"inputs\": {\"text\": \"{input}\"}, \"response_mode\": \"blocking\", \"user\": \"llama-user\"}",
+      "result_path": "data.outputs.text",
+      "timeout": 90,
+      "parameters": { "input": "传入工作流的文本内容" }
+    },
+
+    {
+      "name": "Coze Bot",
+      "description": "调用 Coze/扣子 机器人",
+      "type": "http",
+      "method": "POST",
+      "url": "https://api.coze.cn/v3/chat",
+      "auth": { "type": "bearer", "value": "${keys.coze}" },
+      "body": "{\"bot_id\": \"你的Bot-ID\", \"user_id\": \"llama-user\", \"stream\": false, \"additional_messages\": [{\"role\": \"user\", \"content\": \"{message}\", \"content_type\": \"text\"}]}",
+      "result_path": "messages.0.content",
+      "timeout": 60,
+      "parameters": { "message": "发送给 Coze Bot 的消息" }
+    },
+
+    {
+      "name": "查天气",
+      "description": "查询指定城市的实时天气",
+      "type": "http",
+      "method": "GET",
+      "url": "https://api.weatherapi.com/v1/current.json",
+      "query": { "key": "${keys.weather}", "q": "{city}", "lang": "zh" },
+      "auth": { "type": "none" },
+      "result_path": "current.temp_c",
+      "result_template": "{city} 当前温度 {value}°C，体感 {feelslike_c}°C，{condition_text}",
+      "timeout": 15,
+      "parameters": { "city": "城市名称，如 Beijing、Tokyo" }
+    },
+
+    {
+      "name": "网页搜索",
+      "description": "搜索互联网获取最新信息",
+      "type": "http",
+      "method": "POST",
+      "url": "https://google.serper.dev/search",
+      "auth": { "type": "header", "header": "X-API-KEY", "value": "${keys.serper}" },
+      "body": "{\"q\": \"{query}\", \"gl\": \"cn\", \"hl\": \"zh-cn\", \"num\": 5}",
+      "result_path": "organic",
+      "timeout": 20,
+      "parameters": { "query": "搜索关键词" }
+    },
+
+    {
+      "name": "发送通知",
+      "description": "向钉钉/飞书/企业微信/Slack 发送消息通知",
+      "type": "http",
+      "method": "POST",
+      "url": "{webhook_url}",
+      "auth": { "type": "none" },
+      "body": "{\"msgtype\": \"text\", \"text\": {\"content\": \"{message}\"}}",
+      "timeout": 10,
+      "parameters": {
+        "webhook_url": "Webhook 地址",
+        "message": "要发送的消息内容"
+      }
+    },
+
+    {
+      "name": "GraphQL 查询",
+      "description": "查询自定义 GraphQL 端点",
+      "type": "http",
+      "method": "POST",
+      "url": "https://api.example.com/graphql",
+      "auth": { "type": "basic", "username": "admin", "password": "${env.GRAPHQL_PASS}" },
+      "body": "{\"query\": \"{ user(id: \\\"{user_id}\\\") { name email } }\"}",
+      "result_path": "data.user",
+      "timeout": 15,
+      "parameters": { "user_id": "用户 ID" }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "ngl": 99,
+  "ctx": 131000,
+  "kv_cache_k": "q8_0",
+  "kv_cache_v": "q8_0",
+  "flash_attn": 1,
+  "api_key": "sk-no-key-required",
+  "host": "0.0.0.0",
+  "public_port": 0,
+  "backend_base_port": 8080,
+  "last_models": [
+    "models\\duotai\\daima\\gemma4-coding-Q6_K.gguf"
+  ],
+  "last_projectors": {},
+  "last_drafts": {
+    "models\\duotai\\daima\\gemma4-coding-Q6_K.gguf": "models\\jiasu\\mtp-gemma-4-12b-it.gguf"
+  },
+  "base_port": 8081
+}
